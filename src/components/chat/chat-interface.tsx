@@ -5,11 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea, ScrollAreaViewport } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Send, Bot, User, Loader2, Paperclip, X } from 'lucide-react';
-import { sendMessageToMercury } from '@/app/actions';
+import { Send, Bot, User, Loader2, Paperclip } from 'lucide-react';
+import { sendMessageToMercury, summarizeFile } from '@/app/actions';
 import { cn } from '@/lib/utils';
-import { MarkdownRenderer } from './markdown-renderer';
+import ReactMarkdown from 'react-markdown';
 import { useToast } from '@/hooks/use-toast';
+import mammoth from 'mammoth';
 
 type Message = {
   id: number;
@@ -23,15 +24,16 @@ export function ChatInterface() {
     {
       id: 1,
       role: 'assistant',
-      content: "Hello! I'm Mercury, a sophisticated AI assistant. You can ask me questions. How may I help you today?",
+      content: "Hello! I'm Mercury, a sophisticated AI assistant. You can ask me questions or upload a DOCX for summarization. How may I help you today?",
     }
   ]);
   const [input, setInput] = useState('');
   const [isPending, startTransition] = useTransition();
+  const [isUploading, setIsUploading] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { toast } = useToast();
-
 
   useEffect(() => {
     if (viewportRef.current) {
@@ -41,7 +43,7 @@ export function ChatInterface() {
 
   const handleSendMessage = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!input.trim() || isPending) return;
+    if (!input.trim() || isPending || isUploading) return;
 
     const userMessageContent = input.trim();
     
@@ -63,6 +65,57 @@ export function ChatInterface() {
     });
   };
 
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || isPending || isUploading) return;
+
+    setIsUploading(true);
+    const userMessage: Message = { id: Date.now(), role: 'user', content: `Uploading ${file.name}...` };
+    setMessages(prev => [...prev, userMessage]);
+
+    try {
+      if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        const text = result.value;
+        summarizeAndDisplay(text, file.name);
+      } else {
+        toast({
+          title: "Unsupported File Type",
+          description: "Please upload a DOCX file.",
+          variant: "destructive",
+        });
+        setMessages(prev => prev.slice(0, -1));
+        setIsUploading(false);
+      }
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: "Error Processing File",
+        description: "There was an error extracting text from the file.",
+        variant: "destructive",
+      });
+      setMessages(prev => prev.slice(0, -1));
+      setIsUploading(false);
+    }
+  };
+
+  const summarizeAndDisplay = (text: string, fileName: string) => {
+    startTransition(async () => {
+      try {
+        const summary = await summarizeFile(text);
+        const summaryMessage: Message = { id: Date.now() + 1, role: 'assistant', content: `**Summary of ${fileName}:**\n\n${summary}`, isSummary: true };
+        setMessages(prev => [...prev.slice(0, -1), summaryMessage]);
+      } catch (error) {
+        console.error(error);
+        const errorMessage: Message = { id: Date.now() + 1, role: 'assistant', content: "My apologies, but I was unable to summarize the document." };
+        setMessages(prev => [...prev.slice(0, -1), errorMessage]);
+      }
+      setIsUploading(false);
+      if(fileInputRef.current) fileInputRef.current.value = '';
+    });
+  }
+
   return (
     <div className="h-full flex flex-col max-w-4xl mx-auto py-6">
       <ScrollArea className="flex-1 px-4 -mx-4">
@@ -71,12 +124,17 @@ export function ChatInterface() {
             {messages.map((message) => (
                 <ChatMessage key={message.id} message={message} />
             ))}
-            {isPending && <LoadingMessage />}
+            {(isPending || isUploading) && <LoadingMessage />}
             </div>
         </ScrollAreaViewport>
       </ScrollArea>
       <div className="px-4 mt-6">
         <form onSubmit={handleSendMessage} className="flex w-full items-center space-x-3">
+          <Button type="button" size="icon" variant="ghost" onClick={() => fileInputRef.current?.click()} disabled={isPending || isUploading} className="h-12 w-12">
+            <Paperclip className="w-5 h-5" />
+            <span className="sr-only">Upload File</span>
+          </Button>
+          <input type="file" ref={fileInputRef} onChange={handleFileChange} accept=".docx" className="hidden" />
           <Input
             id="message"
             placeholder={"Ask Mercury anything..."}
@@ -84,9 +142,9 @@ export function ChatInterface() {
             autoComplete="off"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            disabled={isPending}
+            disabled={isPending || isUploading}
           />
-          <Button type="submit" size="icon" disabled={isPending || !input.trim()} className="h-12 w-12 bg-primary hover:bg-primary/90 rounded-full transition-all duration-300 disabled:opacity-50 disabled:scale-100 disabled:bg-card">
+          <Button type="submit" size="icon" disabled={isPending || !input.trim() || isUploading} className="h-12 w-12 bg-primary hover:bg-primary/90 rounded-full transition-all duration-300 disabled:opacity-50 disabled:scale-100 disabled:bg-card">
             {isPending ? <Loader2 className="animate-spin" /> : <Send className="w-5 h-5"/>}
             <span className="sr-only">Send Message</span>
           </Button>
@@ -116,7 +174,7 @@ function ChatMessage({ message }: { message: Message }) {
           message.isSummary && "bg-blue-900/20 border-blue-500/30"
         )}
       >
-        <MarkdownRenderer content={message.content} />
+        <ReactMarkdown>{message.content}</ReactMarkdown>
       </div>
       {isUser && (
          <Avatar className="w-9 h-9 border-2 border-border/50">

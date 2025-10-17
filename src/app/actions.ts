@@ -67,3 +67,13 @@ export async function sendMessageToMercury(chatHistory: ApiMessage[]): Promise<s
     return 'Failed to connect to the AI service. Please check your network connection and try again.';
   }
 }
+
+export async function summarizeFile(text: string): Promise<string> {
+  const chatHistory: ApiMessage[] = [
+    {
+      role: 'user',
+      content: `Please summarize the following document:\n\n${text}`,
+    },
+  ];
+  return await sendMessageToMercury(chatHistory);
+}
