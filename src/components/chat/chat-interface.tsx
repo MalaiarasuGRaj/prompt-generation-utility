@@ -9,6 +9,7 @@ import { Send, Bot, User, Loader2 } from 'lucide-react';
 import { sendMessageToMercury } from '@/app/actions';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { MarkdownRenderer } from './markdown-renderer';
 
 type Message = {
   id: number;
@@ -117,7 +118,7 @@ function ChatMessage({ message }: { message: Message }) {
             : "bg-card text-foreground"
         )}
       >
-        <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>
+        <MarkdownRenderer content={message.content} />
       </div>
       {isUser && (
          <Avatar className="w-8 h-8 border">
