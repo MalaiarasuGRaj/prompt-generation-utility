@@ -1,6 +1,19 @@
 import type {Metadata} from 'next';
+import { Inter, Space_Grotesk } from 'next/font/google'
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
+import { cn } from '@/lib/utils';
+
+const fontInter = Inter({
+  subsets: ['latin'],
+  variable: '--font-body',
+});
+
+const fontSpaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-headline',
+});
+
 
 export const metadata: Metadata = {
   title: 'MercuryChat',
@@ -13,13 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
-      </head>
-      <body className="font-body antialiased h-full">
+    <html lang="en" className="h-full dark" style={{ colorScheme: 'dark' }}>
+      <body className={cn("h-full font-body antialiased", fontInter.variable, fontSpaceGrotesk.variable)}>
         {children}
         <Toaster />
       </body>
