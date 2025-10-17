@@ -17,8 +17,7 @@ function processMarkdown(markdown: string): string {
     .replace(/~~(.*?)~~/g, '$1')          // Strikethrough
     .replace(/`([^`]+)`/g, '$1')         // Inline code
     .replace(/```[\s\S]*?```/g, '')      // Code blocks
-    .replace(/^>\s+/gm, '')              // Blockquotes
-    .replace(/^\s*([-*+])\s+/gm, '');     // Unordered lists
+    .replace(/^>\s+/gm, '');             // Blockquotes
 
   return processed;
 }
