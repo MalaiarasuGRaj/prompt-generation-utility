@@ -1,9 +1,5 @@
 'use server';
 
-import { summarizeChatHistory } from "@/ai/flows/summarize-chat-history";
-import { summarizePdf as summarizePdfFlow } from "@/ai/flows/summarize-pdf-flow";
-import type { SummarizePdfOutput, SummarizePdfInput } from "@/ai/types/summarize-pdf-types";
-
 type ApiMessage = {
   role: 'user' | 'assistant';
   content: string;
@@ -64,24 +60,10 @@ export async function sendMessageToMercury(chatHistory: ApiMessage[]): Promise<s
       return "The AI returned an unexpected response. Please try again.";
     }
 
-    // Let's also get a summary of the chat history in the background
-    // We don't want to block the user's response for this, so we won't `await` it.
-    const fullHistory = [...chatHistory, data.choices[0].message].map(m => `${m.role}: ${m.content}`).join('\n');
-    summarizeChatHistory({ chatHistory: fullHistory }).then(summary => {
-      // In a real app, you might save this summary to a database.
-      // For now, we'll just log it to the server console.
-      console.log('Conversation Summary:', summary);
-    }).catch(console.error);
-
-
     return data.choices[0].message.content;
 
   } catch (error) {
     console.error('Error calling Mercury API:', error);
     return 'Failed to connect to the AI service. Please check your network connection and try again.';
   }
-}
-
-export async function summarizePdf(input: SummarizePdfInput): Promise<SummarizePdfOutput> {
-    return summarizePdfFlow(input);
 }

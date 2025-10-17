@@ -6,9 +6,20 @@ function processMarkdown(markdown: string): string {
   if (!markdown) return '';
 
   let processed = markdown;
+  
+  // Preserve line breaks
+  processed = processed.replace(/\n/g, '<br />');
 
   // Convert **text** and __text__ to <strong>text</strong>
   processed = processed.replace(/\*\*(.*?)\*\*|__(.*?)__/g, '<strong>$1$2</strong>');
+  
+  // Handle numbered lists (basic)
+  processed = processed.replace(/(\d+)\.\s/g, '$1. ');
+
+  // Handle bullet points (basic)
+  processed = processed.replace(/-\s/g, '• ');
+  processed = processed.replace(/\*\s/g, '• ');
+
 
   // Remove other markdown symbols to render plain text
   processed = processed
