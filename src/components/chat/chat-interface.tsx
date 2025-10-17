@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useTransition } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea, ScrollAreaViewport } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Send, Bot, User, Loader2 } from 'lucide-react';
 import { sendMessageToMercury } from '@/app/actions';
@@ -65,13 +65,15 @@ export function ChatInterface() {
           <h2 className="text-lg font-semibold text-center text-primary">Conversation with Mercury</h2>
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden p-0">
-          <ScrollArea className="h-full" viewportRef={scrollAreaViewportRef}>
-            <div className="p-4 sm:p-6 space-y-6">
-              {messages.map((message) => (
-                <ChatMessage key={message.id} message={message} />
-              ))}
-              {isPending && <LoadingMessage />}
-            </div>
+          <ScrollArea className="h-full">
+            <ScrollAreaViewport ref={scrollAreaViewportRef} className="h-full w-full">
+              <div className="p-4 sm:p-6 space-y-6">
+                {messages.map((message) => (
+                  <ChatMessage key={message.id} message={message} />
+                ))}
+                {isPending && <LoadingMessage />}
+              </div>
+            </ScrollAreaViewport>
           </ScrollArea>
         </CardContent>
         <CardFooter className="p-4 border-t bg-card">
