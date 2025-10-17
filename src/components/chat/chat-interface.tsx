@@ -3,9 +3,9 @@
 import { useState, useRef, useEffect, useTransition } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea, ScrollAreaViewport } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Send, Bot, User, Loader2, Sparkles } from 'lucide-react';
+import { Send, Bot, User, Loader2 } from 'lucide-react';
 import { sendMessageToMercury } from '@/app/actions';
 import { cn } from '@/lib/utils';
 import { MarkdownRenderer } from './markdown-renderer';
@@ -26,11 +26,11 @@ export function ChatInterface() {
   ]);
   const [input, setInput] = useState('');
   const [isPending, startTransition] = useTransition();
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+    if (viewportRef.current) {
+      viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
     }
   }, [messages, isPending]);
 
@@ -60,26 +60,28 @@ export function ChatInterface() {
 
   return (
     <div className="h-full flex flex-col max-w-4xl mx-auto py-6">
-      <ScrollArea className="flex-1 px-4 -mx-4" ref={scrollAreaRef}>
-        <div className="px-4 space-y-8">
-          {messages.map((message) => (
-            <ChatMessage key={message.id} message={message} />
-          ))}
-          {isPending && <LoadingMessage />}
-        </div>
+      <ScrollArea className="flex-1 px-4 -mx-4">
+        <ScrollAreaViewport ref={viewportRef} className="h-full">
+            <div className="px-4 space-y-8">
+            {messages.map((message) => (
+                <ChatMessage key={message.id} message={message} />
+            ))}
+            {isPending && <LoadingMessage />}
+            </div>
+        </ScrollAreaViewport>
       </ScrollArea>
       <div className="px-4 mt-6">
         <form onSubmit={handleSendMessage} className="flex w-full items-center space-x-3">
           <Input
             id="message"
             placeholder="Ask Mercury anything..."
-            className="flex-1 text-base bg-secondary border-0 h-12 px-4 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-0 focus-visible:ring-offset-background"
+            className="flex-1 text-base bg-card border-border/50 h-12 px-4 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-0 focus-visible:ring-offset-background"
             autoComplete="off"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={isPending}
           />
-          <Button type="submit" size="icon" disabled={isPending || !input.trim()} className="h-12 w-12 bg-primary hover:bg-primary/90 rounded-full transition-all duration-300 disabled:opacity-50 disabled:scale-100 disabled:bg-secondary">
+          <Button type="submit" size="icon" disabled={isPending || !input.trim()} className="h-12 w-12 bg-primary hover:bg-primary/90 rounded-full transition-all duration-300 disabled:opacity-50 disabled:scale-100 disabled:bg-card">
             {isPending ? <Loader2 className="animate-spin" /> : <Send className="w-5 h-5"/>}
             <span className="sr-only">Send Message</span>
           </Button>
@@ -94,9 +96,9 @@ function ChatMessage({ message }: { message: Message }) {
   return (
     <div className={cn("flex items-start gap-4", isUser ? "justify-end" : "justify-start")}>
       {!isUser && (
-        <Avatar className="w-9 h-9 border-2 border-primary/50">
-          <AvatarFallback className="bg-primary/20 text-primary">
-            <Bot size={22} />
+        <Avatar className="w-9 h-9 border-2 border-primary/20">
+          <AvatarFallback className="bg-primary/10 text-primary/80">
+            <Bot size={20} />
           </AvatarFallback>
         </Avatar>
       )}
@@ -105,14 +107,14 @@ function ChatMessage({ message }: { message: Message }) {
           "max-w-[80%] rounded-2xl p-4 animate-in fade-in-50 slide-in-from-bottom-4 duration-500",
           isUser
             ? "bg-primary text-primary-foreground rounded-br-lg"
-            : "bg-secondary text-secondary-foreground rounded-bl-lg"
+            : "bg-card border border-border/50 rounded-bl-lg"
         )}
       >
         <MarkdownRenderer content={message.content} />
       </div>
       {isUser && (
-         <Avatar className="w-9 h-9 border-2 border-border">
-          <AvatarFallback className="bg-secondary text-secondary-foreground">
+         <Avatar className="w-9 h-9 border-2 border-border/50">
+          <AvatarFallback className="bg-card border border-border/50 text-foreground/70">
             <User size={20} />
           </AvatarFallback>
         </Avatar>
@@ -124,15 +126,15 @@ function ChatMessage({ message }: { message: Message }) {
 function LoadingMessage() {
     return (
         <div className="flex items-start gap-4 justify-start animate-in fade-in">
-            <Avatar className="w-9 h-9 border-2 border-primary/50">
-                <AvatarFallback className="bg-primary/20 text-primary">
-                    <Bot size={22} />
+            <Avatar className="w-9 h-9 border-2 border-primary/20">
+                <AvatarFallback className="bg-primary/10 text-primary/80">
+                    <Bot size={20} />
                 </AvatarFallback>
             </Avatar>
-            <div className="bg-secondary shadow-md rounded-2xl p-4 flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 bg-foreground/50 rounded-full animate-pulse [animation-delay:-0.3s]"></span>
-                <span className="w-2.5 h-2.5 bg-foreground/50 rounded-full animate-pulse [animation-delay:-0.15s]"></span>
-                <span className="w-2.5 h-2.5 bg-foreground/50 rounded-full animate-pulse"></span>
+            <div className="bg-card border border-border/50 shadow-sm rounded-2xl p-4 flex items-center space-x-2">
+                <span className="w-2.5 h-2.5 bg-foreground/30 rounded-full animate-pulse [animation-delay:-0.3s]"></span>
+                <span className="w-2.5 h-2.5 bg-foreground/30 rounded-full animate-pulse [animation-delay:-0.15s]"></span>
+                <span className="w-2.5 h-2.5 bg-foreground/30 rounded-full animate-pulse"></span>
             </div>
         </div>
     );
